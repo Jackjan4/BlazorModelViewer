@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="BlazorModelViewer.Extensions/BlazorModelViewer.Extensions.csproj" />
+  <Project Path="BlazorModelViewer.Test/BlazorModelViewer.Test.csproj" />
+  <Project Path="BlazorModelViewer/BlazorModelViewer.csproj" />
+</Solution>

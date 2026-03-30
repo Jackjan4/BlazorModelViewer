@@ -1,0 +1,140 @@
+﻿@using System.Globalization
+@using Microsoft.JSInterop
+@using Roslan.BlazorModelViewer.Events
+
+@inherits ModelViewerBase
+
+<model-viewer @ref="ModelViewerRef"
+              id="@Id"
+              class="@_additionalClass"
+              style="@_additionalStyle"
+              src="@Src"
+              camera-controls="@CameraControls"
+              disable-tap="@DisableTap"
+              interaction-prompt="@InteractionPrompt"
+              interpolation-decay="@InterpolationDecay"
+              exposure="@Exposure.ToString(CultureInfo.InvariantCulture)"
+              min-camera-orbit="@MinCameraOrbit"
+              zoom-sensitivity="@ZoomSensitivity.ToString(CultureInfo.InvariantCulture)"
+              shadow-intensity="@ShadowIntensity.ToString(CultureInfo.InvariantCulture)"
+              @onpointerdown="OnPointerDown"
+              @onpointerup="OnPointerUp"
+              @onpointermove="OnPointerMove">
+    @ChildContent
+</model-viewer>
+
+@code {
+
+    private DotNetObjectReference<ModelViewer>? _dotNetRef;
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IDictionary<string, object>? AdditionalAttributes { get; set; }
+    private string _additionalClass = "";
+    private string _additionalStyle = "";
+
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Src { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool CameraControls { get; set; } = false;
+
+    [Parameter]
+    public bool DisableTap { get; set; } = false;
+
+    [Parameter]
+    public string InteractionPrompt { get; set; } = "auto"; // TODO: Make enum; options: "auto", "none"
+
+    [Parameter]
+    public double Exposure { get; set; } = 1.0f;
+
+    [Parameter]
+    public int InterpolationDecay { get; set; } = 50;
+
+    [Parameter]
+    public string MinCameraOrbit { get; set; } = "auto 0deg auto";
+
+    [Parameter]
+    public double ZoomSensitivity { get; set; } = 1.0f;
+
+    [Parameter]
+    public double ShadowIntensity { get; set; } = 0;
+
+    [Parameter]
+    public EventCallback<PointerEventArgs> OnPointerDown { get; set; }
+
+    [Parameter]
+    public EventCallback<PointerEventArgs> OnPointerUp { get; set; }
+
+    [Parameter]
+    public EventCallback<PointerEventArgs> OnPointerMove { get; set; }
+
+    [Parameter]
+    public EventCallback OnLoad { get; set; }
+
+    [Parameter]
+    public EventCallback<CameraChangeEventArgs> OnCameraChange { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="firstRender"></param>
+    /// <returns></returns>
+    protected override async Task OnAfterRenderAsync(bool firstRender) {
+        await base.OnAfterRenderAsync(firstRender); // Init JS ModelViewer interop
+
+        if (firstRender) {
+            _dotNetRef = DotNetObjectReference.Create(this);
+            await Interop.InvokeVoidAsync("subscribeCameraChange", ModelViewerRef, _dotNetRef);
+            await Interop.InvokeVoidAsync("subscribeLoad", ModelViewerRef, _dotNetRef);
+        }
+    }
+
+
+
+    /// <summary>
+    ///
+    /// </summary>
+    protected override void OnParametersSet() {
+        // Get the "class" attribute, if given
+        if (AdditionalAttributes != null && AdditionalAttributes.TryGetValue("class", out var attribute)) {
+            _additionalClass = attribute.ToString() ?? string.Empty;
+        }
+        // Get the "style" attribute, if given
+        if (AdditionalAttributes != null && AdditionalAttributes.TryGetValue("style", out var styleAttr)) {
+            _additionalStyle = styleAttr.ToString() ?? string.Empty;
+        }
+    }
+
+
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="args"></param>
+    /// <returns></returns>
+    [JSInvokable]
+    public async Task OnCameraChangeInternal(CameraChangeEventArgs args) {
+
+        await OnCameraChange.InvokeAsync(args);
+    }
+
+
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <returns></returns>
+    [JSInvokable]
+    public async Task OnLoadInternal() {
+        await OnLoad.InvokeAsync();
+    }
+
+}

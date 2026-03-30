@@ -1,0 +1,10 @@
+﻿@page "/"
+@using Roslan.BlazorModelViewer
+
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Home</PageTitle>
+
+<h1>Hello, world!</h1>
+
+<ModelViewer style="width:200px; height:200px;" Src="/duck.glb" CameraControls="true"></ModelViewer>
